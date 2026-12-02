@@ -68,98 +68,6 @@
   const st = { tol: 0, thin: true, view: "changed", opacity: 0.85, brush: 1, mode: "idle", fill: "patch", fmt: "you", src: "manual" };
   let guide = null;       // 띄운 도안 {id,name,w,h,x0,y0,gd(RGBA, 투명=알파0)}
 
-  /* ---------- 화면 문장 (한국어 / English) ----------
-     처음엔 브라우저 언어를 따르고(한국어면 ko, 그 밖은 en), 패널의 KO / EN 버튼으로 고르면 그 언어를 기억한다. */
-  const LANG_KEY = "regionary-lang";
-  const N = (v) => Number(v).toLocaleString("en-US");
-  const L = {
-    ko: {
-      title: "리저너리 · Regionary", min: "접기", close: "닫기 · 툴바의 리저너리 아이콘으로 다시 열어요", langTitle: "언어 바꾸기 · Change language",
-      mapFinding: "지도 찾는 중…", mapOk: "지도 연결됨", mapBad: "지도를 못 찾았어요", mapBadMsg: "캔버스 화면에 들어간 뒤 페이지를 새로고침해 보세요.", noMap: "아직 지도를 찾지 못했어요.",
-      secArea: "구역", srcManual: "직접 고르기", srcGuide: "띄운 도안과 비교", bSelect: "구역 고르기", bReload: "다시 불러오기",
-      regDefault: (v) => `지도에서 그리핑된 곳을 끌어서 네모로 고르세요. 한 변 최대 ${v.max}칸.`,
-      size: (v) => `${v.w}×${v.h}칸`,
-      origin: (v) => `왼쪽 위: 타일 (${v.tx}, ${v.ty}) 픽셀 (${v.lx}, ${v.ly})\n전체 좌표: (${v.x}, ${v.y})`,
-      resizeOk: " (놓으면 다시 불러와요)", resizeBig: (v) => ` (너무 커요, 한 변 ${v.max}칸까지)`, handle: "끌어서 구역 크기 조절",
-      bGuide: "띄운 도안 불러오기", gDesc: "사이트에서 지금 띄워 둔 도안을 읽어 와, 그 자리의 캔버스와 칸마다 비교해요. 파일을 고를 필요는 없어요.",
-      gInfo: (v) => `${v.w}×${v.h}칸 · 타일 (${v.tX}, ${v.tY}) 픽셀 (${v.lX}, ${v.lY})`, untitled: "이름 없는 도안",
-      note_none: () => "사이트에 띄운 도안이 없어요. 사이트에서 도안을 먼저 띄운 뒤 다시 눌러 주세요.",
-      note_nopos: (v) => `띄운 도안${v.name ? `("${v.name}")` : ""}에 위치가 없어요. 사이트에서 도안 위치를 먼저 지정한 뒤 다시 눌러 주세요.`,
-      note_big: (v) => `띄운 도안${v.name ? `("${v.name}")` : ""}이 너무 커요 (${v.w}×${v.h}칸). 도안 비교는 한 변 ${v.max}칸까지 돼요.`,
-      note_old: (v) => `띄운 도안${v.name ? `("${v.name}")` : ""}이 예전 형식(색 번호)으로 남아 있어 읽지 못했어요. 사이트에서 도안을 다시 띄운 뒤 눌러 주세요.`,
-      note_bad: (v) => `띄운 도안${v.name ? `("${v.name}")` : ""}의 칸 정보를 읽지 못했어요. 사이트에서 도안을 다시 띄운 뒤 눌러 주세요.`,
-      secResult: "비교 결과", gEmpty: "도안을 불러오면 여기에 결과가 나와요.", gDiffer: "도안과 달라요", count: (v) => `${N(v.n)}칸`,
-      gPct: (v) => `도안에서 색이 있는 ${N(v.colored)}칸 중 ${v.pct}예요.`, gLess: "0.01% 미만", gSame: "도안과 똑같아요.",
-      gTransp: " 투명한 칸은 비교하지 않아요.", gBefore: (v) => `\n붓으로 다듬기 전에는 ${N(v.n)}칸이었어요.`,
-      secLine: "선 색", bPick: "선 색 집기", pickHint: "선을 클릭하면 색이 잡혀요", noColors: "아직 고른 색이 없어요.", chipRemove: "빼기",
-      tol: "허용 범위", thin: "가는 선만 (같은 색 덩어리는 제외)",
-      secAdjust: "다듬기", fill: "메우기", fill_patch: "베끼기", fill_blend: "섞기", fill_majority: "다수결", fillDefault: " (기본)",
-      fillDesc_patch: "주변에서 무늬가 가장 비슷한 칸을 찾아 그 색을 그대로 가져와요. 대부분의 그림에서 가장 자연스럽지만, 비슷한 무늬가 근처에 없으면 엉뚱한 조각이 들어갈 수 있어요.",
-      fillDesc_blend: "둘레 색을 섞어 중간색으로 채워요. 매끈한 그림의 가는 선에 좋지만, 굵은 선과 얼룩은 뿌옇게 번지고 디더링과 선화는 흐려져요.",
-      fillDesc_majority: "둘레에서 가장 많은 색으로 채워요. 셀 채색이나 작은 도트 그림에 깔끔하지만, 디더링 무늬는 뭉개지고 굵은 선 안쪽은 색이 끌려 들어가요.",
-      bAdd: "붓: 더하기", bRemove: "붓: 빼기", brush: "붓 크기", brushVal: (v) => `${v.n}칸`, bClearEdits: "붓 자국 지우기", gBrushHint: "고치고 싶지 않은 칸은 \"빼기\"로 덜어 내요.",
-      secView: "보기", vOff: "끄기", vFix: "고칠 칸", vDiff: "다른 칸", vRestored: "복원본", vMask: "선 표시", vGuide: "도안 전체", opacity: "투명도",
-      secSave: "저장", fmtYou: ".you 도안", fmtPng: "PNG 그림", bSaveFull: "복원본 저장", bSaveFix: "고칠 칸만 저장", bSaveDiff: "다른 칸만 저장",
-      bigWarn: "구역이 1000칸 이상이에요. 파일이 크고 사이트에서 불러올 때 오래 걸리며, 컴퓨터가 버벅일 수 있어요.",
-      foot: "캔버스에 칠하지 않아요. 결과를 보고 직접 칠하세요. Esc로 고르기·집기·붓을 멈춰요.",
-      stat: (v) => `선으로 잡힌 칸: ${N(v.lines)}\n고칠 칸: ${N(v.changed)}\n메우기: ${v.fill}` + (v.unfilled ? `\n채우지 못한 칸: ${N(v.unfilled)} (둘레가 전부 선이에요)` : ""),
-      hoverBase: (v) => `전체 (${v.gx}, ${v.gy}) · 타일 (${v.tx}, ${v.ty}) 픽셀 (${v.lx}, ${v.ly})`, empty: "빈 칸",
-      hNow: (v) => `지금 ${v.o}`, hPaint: (v) => ` → 칠할 색 ${v.c}`, hKeep: " (그대로)", hGuide: (v) => ` → 도안 색 ${v.c}`, hSame: " (도안과 같아요)",
-      hTransp: " (도안에서 투명한 칸)", hRemoved: (v) => ` · 도안 ${v.c} (붓으로 뺀 칸)`,
-      loading: "타일을 불러오는 중…", loadFail: (v) => `타일을 불러오지 못했어요. 잠시 뒤 '다시 불러오기'를 눌러 주세요. (${v.e})`,
-      loaded: "불러왔어요.", loadedPick: "불러왔어요. 이제 '선 색 집기'로 그리핑 선을 클릭하세요.",
-      reading: "도안을 읽는 중…", readFail: (v) => `도안을 읽지 못했어요. (${v.e})`, compared: "비교했어요.", fresh: " (새로 받은 타일)",
-      tooSmall: "구역이 너무 작아요. 끌어서 네모를 그려 주세요.", tooBig: (v) => `구역이 너무 커요 (${v.w}×${v.h}칸). 한 변이 ${v.max}칸 이하가 되게 골라 주세요.`,
-      clickInside: "고른 구역 안을 클릭해 주세요.", clickEmpty: "빈 칸이에요. 선 위를 클릭해 주세요.",
-      filling: "메우는 중…", making: "도안 파일을 만드는 중…", saved: (v) => `저장했어요: ${v.name}`,
-    },
-    en: {
-      title: "Regionary · 리저너리", min: "Minimize", close: "Close. Open again with the Regionary icon in the toolbar.", langTitle: "언어 바꾸기 · Change language",
-      mapFinding: "Looking for the map…", mapOk: "Map connected", mapBad: "Map not found", mapBadMsg: "Open the canvas page, then refresh this page.", noMap: "The map isn't found yet.",
-      secArea: "Area", srcManual: "Pick area", srcGuide: "Compare guide", bSelect: "Draw area", bReload: "Reload",
-      regDefault: (v) => `Drag on the map to draw a box around the griefed spot. Up to ${v.max} px per side.`,
-      size: (v) => `${v.w}×${v.h} px`,
-      origin: (v) => `Top left: Tile (${v.tx}, ${v.ty}) Pixel (${v.lx}, ${v.ly})\nGlobal: (${v.x}, ${v.y})`,
-      resizeOk: " (release to reload)", resizeBig: (v) => ` (too big, up to ${v.max} per side)`, handle: "Drag to resize the area",
-      bGuide: "Load guide from site", gDesc: "Reads the guide you have open on the site and compares it with the canvas pixel by pixel. You don't need to choose a file.",
-      gInfo: (v) => `${v.w}×${v.h} px · Tile (${v.tX}, ${v.tY}) Pixel (${v.lX}, ${v.lY})`, untitled: "Untitled guide",
-      note_none: () => "No guide is open on the site. Open a guide on the site first, then press this again.",
-      note_nopos: (v) => `The open guide${v.name ? ` ("${v.name}")` : ""} has no position. Set its position on the site first, then press this again.`,
-      note_big: (v) => `The open guide${v.name ? ` ("${v.name}")` : ""} is too big (${v.w}×${v.h} px). Guide compare works up to ${v.max} px per side.`,
-      note_old: (v) => `The open guide${v.name ? ` ("${v.name}")` : ""} is in the old format (color numbers), so it can't be read. Open the guide on the site again, then press this.`,
-      note_bad: (v) => `Couldn't read the pixels of the open guide${v.name ? ` ("${v.name}")` : ""}. Open the guide on the site again, then press this.`,
-      secResult: "Result", gEmpty: "Load a guide to see the result here.", gDiffer: "differ from the guide", count: (v) => `${N(v.n)} px`,
-      gPct: (v) => `That is ${v.pct} of the ${N(v.colored)} colored pixels in the guide.`, gLess: "less than 0.01%", gSame: "Same as the guide.",
-      gTransp: " Transparent pixels are not compared.", gBefore: (v) => `\nBefore brushing, it was ${N(v.n)} px.`,
-      secLine: "Line color", bPick: "Pick line color", pickHint: "Click a line to pick its color.", noColors: "No colors picked yet.", chipRemove: "Remove",
-      tol: "Tolerance", thin: "Thin lines only (skip solid blocks)",
-      secAdjust: "Adjust", fill: "Fill", fill_patch: "Copy", fill_blend: "Blend", fill_majority: "Majority", fillDefault: " (default)",
-      fillDesc_patch: "Finds the nearby pixel with the most similar pattern and copies its color. Looks the most natural on most art, but if no similar pattern is nearby, a wrong piece can appear.",
-      fillDesc_blend: "Mixes the colors around the line. Good for thin lines on smooth art, but thick lines and stains get blurry, and dithering and line art become soft.",
-      fillDesc_majority: "Uses the most common color around the line. Clean on flat colors and small pixel art, but dithering gets lost and thick lines can pull in the wrong color.",
-      bAdd: "Brush: add", bRemove: "Brush: remove", brush: "Brush size", brushVal: (v) => `${v.n} px`, bClearEdits: "Clear brush marks", gBrushHint: "Use \"Brush: remove\" on pixels you want to leave alone.",
-      secView: "View", vOff: "Off", vFix: "To fix", vDiff: "Different", vRestored: "Restored", vMask: "Lines", vGuide: "Whole guide", opacity: "Opacity",
-      secSave: "Save", fmtYou: ".you guide", fmtPng: "PNG image", bSaveFull: "Save restored", bSaveFix: "Save fixes only", bSaveDiff: "Save differences only",
-      bigWarn: "This area is 1000 px or more on a side. The file will be big, it will load slowly on the site, and your computer may lag.",
-      foot: "This never paints the canvas. Check the result and paint it yourself. Press Esc to stop drawing, picking or brushing.",
-      stat: (v) => `Line pixels: ${N(v.lines)}\nTo fix: ${N(v.changed)}\nFill: ${v.fill}` + (v.unfilled ? `\nNot filled: ${N(v.unfilled)} (surrounded by lines)` : ""),
-      hoverBase: (v) => `Global (${v.gx}, ${v.gy}) · Tile (${v.tx}, ${v.ty}) Pixel (${v.lx}, ${v.ly})`, empty: "empty",
-      hNow: (v) => `Now ${v.o}`, hPaint: (v) => ` → paint ${v.c}`, hKeep: " (no change)", hGuide: (v) => ` → guide ${v.c}`, hSame: " (same as guide)",
-      hTransp: " (transparent in guide)", hRemoved: (v) => ` · guide ${v.c} (removed with brush)`,
-      loading: "Loading tiles…", loadFail: (v) => `Couldn't load tiles. Press "Reload" in a moment. (${v.e})`,
-      loaded: "Loaded.", loadedPick: "Loaded. Now press \"Pick line color\" and click a griefing line.",
-      reading: "Reading the guide…", readFail: (v) => `Couldn't read the guide. (${v.e})`, compared: "Compared.", fresh: " (fresh tiles)",
-      tooSmall: "The area is too small. Drag to draw a box.", tooBig: (v) => `The area is too big (${v.w}×${v.h} px). Make each side ${v.max} px or less.`,
-      clickInside: "Click inside the selected area.", clickEmpty: "That pixel is empty. Click on a line.",
-      filling: "Filling…", making: "Making the guide file…", saved: (v) => `Saved: ${v.name}`,
-    },
-  };
-  let lang = (() => {
-    try { const v = localStorage.getItem(LANG_KEY); if (v === "ko" || v === "en") return v; } catch (e) {}
-    return /^ko\b/i.test(navigator.language || "") ? "ko" : "en";
-  })();
-  const t = (k, v) => { const s = (L[lang][k] !== undefined ? L[lang][k] : L.ko[k]); return typeof s === "function" ? s(v || {}) : (s === undefined ? k : s); };
-
   /* ---------- 패널 UI ---------- */
   const host = document.createElement("div");
   // 사이트 층 높이: 지도 위 버튼 1000, 서랍 메뉴 1200, 팝업·메뉴 1300 (MUI 기본값)
@@ -242,74 +150,69 @@
     .big{display:flex;align-items:baseline;gap:6px}
     .big b{font-size:22px;font-weight:700;color:#0E7A2F;font-variant-numeric:tabular-nums}
     .big span{font-size:13px;color:#3A3D44;font-weight:600}
-    button{white-space:nowrap}
-    .lang{margin-left:auto;display:inline-flex;gap:2px;padding:2px;background:#ECEAE5;border-radius:7px}
-    .lang button{height:20px;padding:0 7px;font-family:Silkscreen,ui-monospace,monospace;font-size:10px;font-weight:400;border-radius:5px;background:transparent;color:#565961}
-    .lang button:hover{background:#E2DFD8}
-    .lang button.on{background:#0E7A2F;color:#FFFFFF}
   </style>
   <div class="p" id="p">
     ${ART_TOP}${ART_BOT}
     <div class="sc">
     <div class="hd" id="hd">
-      <div class="ttl"><b data-t="title"></b><span class="px">v1.8</span></div>
-      <button class="icon" id="min" data-tt="min">–</button>
-      <button class="icon" id="close" data-tt="close">×</button>
+      <div class="ttl"><b>리저너리 · Regionary</b><span class="px">v1.7</span></div>
+      <button class="icon" id="min" title="접기">–</button>
+      <button class="icon" id="close" title="닫기 · 툴바의 리저너리 아이콘으로 다시 열어요">×</button>
     </div>
     <div class="bd">
-      <div class="st"><i id="dot"></i><span id="mapst"></span><span class="lang" id="langs" data-tt="langTitle"><button data-v="ko">KO</button><button data-v="en">EN</button></span></div>
+      <div class="st"><i id="dot"></i><span id="mapst">지도 찾는 중…</span></div>
       <div class="sec">
-        <div class="t"><span class="px">01</span><span data-t="secArea"></span></div>
-        <div class="seg" id="srcs"><button data-v="manual" data-t="srcManual"></button><button data-v="guide" data-t="srcGuide"></button></div>
-        <div class="row m-only"><button id="bSelect" data-t="bSelect"></button><button id="bReload" data-t="bReload" disabled></button></div>
+        <div class="t"><span class="px">01</span>구역</div>
+        <div class="seg" id="srcs"><button data-v="manual">직접 고르기</button><button data-v="guide">띄운 도안과 비교</button></div>
+        <div class="row m-only"><button id="bSelect">구역 고르기</button><button id="bReload" disabled>다시 불러오기</button></div>
         <div class="info m-only" id="regInfo"></div>
-        <div class="row g-only" id="gLoadRow"><button id="bGuide" data-t="bGuide"></button></div>
-        <div class="desc g-only" id="gDesc" data-t="gDesc"></div>
+        <div class="row g-only" id="gLoadRow"><button id="bGuide">띄운 도안 불러오기</button></div>
+        <div class="desc g-only" id="gDesc">사이트에서 지금 띄워 둔 도안을 읽어 와, 그 자리의 캔버스와 칸마다 비교해요. 파일을 고를 필요는 없어요.</div>
         <div class="note g-only" id="gNote" hidden></div>
-        <div class="card g-only" id="gCard" hidden><b id="gName"></b><span class="sm" id="gInfo"></span><button id="bGuideReload" data-t="bReload"></button></div>
+        <div class="card g-only" id="gCard" hidden><b id="gName"></b><span class="sm" id="gInfo"></span><button id="bGuideReload">다시 불러오기</button></div>
       </div>
       <div class="sec g-only">
-        <div class="t"><span class="px">02</span><span data-t="secResult"></span></div>
-        <div class="sm" id="gEmpty" data-t="gEmpty"></div>
-        <div id="gRes" hidden><div class="big"><b id="gCount"></b><span data-t="gDiffer"></span></div><div class="sm" id="gSub"></div></div>
+        <div class="t"><span class="px">02</span>비교 결과</div>
+        <div class="sm" id="gEmpty">도안을 불러오면 여기에 결과가 나와요.</div>
+        <div id="gRes" hidden><div class="big"><b id="gCount"></b><span>도안과 달라요</span></div><div class="sm" id="gSub"></div></div>
       </div>
       <div class="sec m-only">
-        <div class="t"><span class="px">02</span><span data-t="secLine"></span></div>
-        <div class="row"><button id="bPick" data-t="bPick" disabled></button><span class="sm" data-t="pickHint"></span></div>
+        <div class="t"><span class="px">02</span>선 색</div>
+        <div class="row"><button id="bPick" disabled>선 색 집기</button><span class="sm">선을 클릭하면 색이 잡혀요</span></div>
         <div class="row" id="chips"></div>
-        <div class="row"><label><span data-t="tol"></span> <input type="range" id="tol" min="0" max="60" step="1"></label><span class="sm px" id="tolv"></span></div>
-        <div class="row"><label><input type="checkbox" id="thin"> <span data-t="thin"></span></label></div>
+        <div class="row"><label>허용 범위 <input type="range" id="tol" min="0" max="60" step="1"></label><span class="sm px" id="tolv"></span></div>
+        <div class="row"><label><input type="checkbox" id="thin"> 가는 선만 (같은 색 덩어리는 제외)</label></div>
       </div>
       <div class="sec">
-        <div class="t"><span class="px">03</span><span data-t="secAdjust"></span></div>
-        <div class="row m-only"><label><span data-t="fill"></span> <select id="fill">
-          <option value="patch" id="optPatch"></option>
-          <option value="blend" data-t="fill_blend"></option>
-          <option value="majority" data-t="fill_majority"></option>
+        <div class="t"><span class="px">03</span>다듬기</div>
+        <div class="row m-only"><label>메우기 <select id="fill">
+          <option value="patch">베끼기 (기본)</option>
+          <option value="blend">섞기</option>
+          <option value="majority">다수결</option>
         </select></label></div>
         <div class="desc m-only" id="fillDesc"></div>
-        <div class="row"><button id="bAdd" data-t="bAdd" disabled></button><button id="bRemove" data-t="bRemove" disabled></button></div>
-        <div class="row"><label><span data-t="brush"></span> <input type="range" id="brush" min="1" max="7" step="1"></label><span class="sm px" id="brushv"></span><button id="bClearEdits" data-t="bClearEdits" disabled></button></div>
-        <div class="sm g-only" data-t="gBrushHint"></div>
+        <div class="row"><button id="bAdd" disabled>붓: 더하기</button><button id="bRemove" disabled>붓: 빼기</button></div>
+        <div class="row"><label>붓 크기 <input type="range" id="brush" min="1" max="7" step="1"></label><span class="sm px" id="brushv"></span><button id="bClearEdits" disabled>붓 자국 지우기</button></div>
+        <div class="sm g-only">고치고 싶지 않은 칸은 "빼기"로 덜어 내요.</div>
       </div>
       <div class="sec">
-        <div class="t"><span class="px">04</span><span data-t="secView"></span></div>
+        <div class="t"><span class="px">04</span>보기</div>
         <div class="seg" id="views">
-          <button data-v="off" data-t="vOff"></button><button data-v="changed" id="vChanged"></button><button class="m-only" data-v="restored" data-t="vRestored"></button><button class="m-only" data-v="mask" data-t="vMask"></button><button class="g-only" data-v="guide" data-t="vGuide"></button>
+          <button data-v="off">끄기</button><button data-v="changed" id="vChanged">고칠 칸</button><button class="m-only" data-v="restored">복원본</button><button class="m-only" data-v="mask">선 표시</button><button class="g-only" data-v="guide">도안 전체</button>
         </div>
-        <div class="row"><label><span data-t="opacity"></span> <input type="range" id="op" min="0.1" max="1" step="0.05"></label></div>
+        <div class="row"><label>투명도 <input type="range" id="op" min="0.1" max="1" step="0.05"></label></div>
       </div>
       <div class="sec">
-        <div class="t"><span class="px">05</span><span data-t="secSave"></span></div>
-        <div class="seg" id="fmts"><button data-v="you" data-t="fmtYou"></button><button data-v="png" data-t="fmtPng"></button></div>
-        <div class="row"><button class="m-only" id="bSaveFull" data-t="bSaveFull" disabled></button><button id="bSaveDiff" disabled></button></div>
-        <div class="warn" id="bigWarn" data-t="bigWarn" hidden></div>
+        <div class="t"><span class="px">05</span>저장</div>
+        <div class="seg" id="fmts"><button data-v="you">.you 도안</button><button data-v="png">PNG 그림</button></div>
+        <div class="row"><button class="m-only" id="bSaveFull" disabled>복원본 저장</button><button id="bSaveDiff" disabled>고칠 칸만 저장</button></div>
+        <div class="warn" id="bigWarn" hidden>구역이 1000칸 이상이에요. 파일이 크고 사이트에서 불러올 때 오래 걸리며, 컴퓨터가 버벅일 수 있어요.</div>
       </div>
       <div class="hr"></div>
       <div class="info" id="stat"></div>
       <div class="info" id="hover"></div>
       <div class="msg" id="msg"></div>
-      <div class="sm" data-t="foot"></div>
+      <div class="sm">캔버스에 칠하지 않아요. 결과를 보고 직접 칠하세요. Esc로 고르기·집기·붓을 멈춰요.</div>
       <div class="foot"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2H7l-3 2.5v-2.5h0.5a2 2 0 0 1-2-2z"></path></svg><span>Discord · dhsmf</span></div>
     </div>
     </div>
@@ -379,6 +282,7 @@
   const handles = ["nw", "ne", "sw", "se"].map((k) => {
     const h = document.createElement("div");
     h.dataset.k = k;
+    h.title = "끌어서 구역 크기 조절";
     h.style.cssText = "position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:#ff3bff;border:2px solid #fff;border-radius:2px;pointer-events:auto;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.5);cursor:" + (k === "nw" || k === "se" ? "nwse-resize" : "nesw-resize") + ";";
     return h;
   });
@@ -459,7 +363,7 @@
       if (k[1] === "w") resizing.x0 = Math.min(gx, resizing.x1 - 2); else resizing.x1 = Math.max(gx, resizing.x0 + 2);
       if (k[0] === "n") resizing.y0 = Math.min(gy, resizing.y1 - 2); else resizing.y1 = Math.max(gy, resizing.y0 + 2);
       const w = resizing.x1 - resizing.x0, hh = resizing.y1 - resizing.y0;
-      $("regInfo").textContent = t("size", { w, h: hh }) + (w > MAX_SIDE || hh > MAX_SIDE ? t("resizeBig", { max: MAX_SIDE }) : t("resizeOk"));
+      $("regInfo").textContent = `${w}×${hh}칸` + (w > MAX_SIDE || hh > MAX_SIDE ? ` (너무 커요, 한 변 ${MAX_SIDE}칸까지)` : " (놓으면 다시 불러와요)");
       place();
     });
     const end = () => {
@@ -467,8 +371,8 @@
       const b = resizing; resizing = null;
       const w = b.x1 - b.x0, hh = b.y1 - b.y0;
       if (w > MAX_SIDE || hh > MAX_SIDE) {
-        msg(t("tooBig", { w, h: hh, max: MAX_SIDE }), true);
-        showManualInfo();
+        msg(`구역이 너무 커요 (${w}×${hh}칸). 한 변이 ${MAX_SIDE}칸 이하가 되게 줄여 주세요.`, true);
+        $("regInfo").textContent = `${region.w}×${region.h}칸\n${originText()}`;
         place(); return;
       }
       if (b.x0 === region.x0 && b.y0 === region.y0 && w === region.w && hh === region.h) { place(); return; }
@@ -547,8 +451,8 @@
       const x0 = Math.floor(Math.min(a.x, b.x)), y0 = Math.floor(Math.min(a.y, b.y));
       const x1 = Math.ceil(Math.max(a.x, b.x)), y1 = Math.ceil(Math.max(a.y, b.y));
       const w = x1 - x0, h = y1 - y0;
-      if (w < 2 || h < 2) { msg(t("tooSmall"), true); return; }
-      if (w > MAX_SIDE || h > MAX_SIDE) { msg(t("tooBig", { w, h, max: MAX_SIDE }), true); return; }
+      if (w < 2 || h < 2) { msg("구역이 너무 작아요. 끌어서 네모를 그려 주세요.", true); return; }
+      if (w > MAX_SIDE || h > MAX_SIDE) { msg(`구역이 너무 커요 (${w}×${h}칸). 한 변이 ${MAX_SIDE}칸 이하가 되게 골라 주세요.`, true); return; }
       setMode("select");
       loadRegion(x0, y0, w, h, true);
     } else if (st.mode === "add" || st.mode === "remove") {
@@ -570,7 +474,7 @@
     const r = await fetch(tileUrl(tx, ty), { cache: "no-store" });
     let bmp = null;
     if (r.status !== 404) {
-      if (!r.ok) throw new Error("tile " + tx + "," + ty + " HTTP " + r.status);
+      if (!r.ok) throw new Error("타일 " + tx + "," + ty + " 응답 " + r.status);
       bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none" });
     }
     const old = tileCache.get(key);
@@ -596,12 +500,12 @@
 
   /* ---------- 구역 불러오기 (직접 고르기) ---------- */
   async function loadRegion(x0, y0, w, h, fresh, force) {
-    msg(t("loading"));
+    msg("타일을 불러오는 중…");
     const seq = ++loadSeq;
     let orig;
     try { orig = await fetchArea(x0, y0, w, h, force); }
     catch (err) {
-      if (seq === loadSeq) msg(t("loadFail", { e: err.message }), true);
+      if (seq === loadSeq) msg("타일을 불러오지 못했어요. 잠시 뒤 '다시 불러오기'를 눌러 주세요. (" + err.message + ")", true);
       return;
     }
     if (seq !== loadSeq || st.src !== "manual") return;
@@ -611,19 +515,19 @@
     overlay.width = w; overlay.height = h;
     showManualInfo();
     recompute();
-    msg(t(lineColors.length ? "loaded" : "loadedPick"));
+    msg(lineColors.length ? "불러왔어요." : "불러왔어요. 이제 '선 색 집기'로 그리핑 선을 클릭하세요.");
   }
   function showManualInfo() {
     ["bReload", "bPick", "bAdd", "bRemove", "bClearEdits", "bSaveFull", "bSaveDiff"].forEach((id) => ($(id).disabled = false));
     $("bigWarn").hidden = !(region.w >= 1000 || region.h >= 1000);
-    $("regInfo").textContent = `${t("size", { w: region.w, h: region.h })}\n${originText()}`;
+    $("regInfo").textContent = `${region.w}×${region.h}칸\n${originText()}`;
   }
   function originText() {
     const r = region;
-    return t("origin", { tx: Math.floor(r.x0 / TILE), ty: Math.floor(r.y0 / TILE), lx: r.x0 % TILE, ly: r.y0 % TILE, x: r.x0, y: r.y0 });
+    return `왼쪽 위: 타일 (${Math.floor(r.x0 / TILE)}, ${Math.floor(r.y0 / TILE)}) 안의 (${r.x0 % TILE}, ${r.y0 % TILE})\n전체 좌표: (${r.x0}, ${r.y0})`;
   }
   $("bReload").addEventListener("click", () => region && loadRegion(region.x0, region.y0, region.w, region.h, false, true));
-  $("bSelect").addEventListener("click", () => { if (!map) return msg(t("noMap"), true); setMode("select"); });
+  $("bSelect").addEventListener("click", () => { if (!map) return msg("아직 지도를 찾지 못했어요.", true); setMode("select"); });
 
   /* ---------- 띄운 도안 읽기 ----------
      사이트가 지금 띄운 도안은 이 사이트의 IndexedDB "YouPlaceGuides" → "guides" → "activeGuide"에 있다.
@@ -655,7 +559,7 @@
     } finally { db.close(); }
     if (rec && rec.guide && !rec.pixels) rec = rec.guide;
     if (!rec || !rec.pixels || !(rec.width > 0) || !(rec.height > 0)) return { status: "none" };
-    const name = String(rec.name || ""), w = rec.width | 0, h = rec.height | 0;
+    const name = String(rec.name || "이름 없는 도안"), w = rec.width | 0, h = rec.height | 0;
     const tX = +rec.originTileX || 0, tY = +rec.originTileY || 0, lX = +rec.originLocalX || 0, lY = +rec.originLocalY || 0;
     if (!tX && !tY && !lX && !lY) return { status: "nopos", name };
     if (w > GUIDE_MAX || h > GUIDE_MAX) return { status: "big", name, w, h };
@@ -684,34 +588,39 @@
     guideNote("");
     $("gLoadRow").hidden = $("gDesc").hidden = true;
     $("gCard").hidden = false;
-    $("gName").textContent = g.name || t("untitled");
-    $("gInfo").textContent = t("gInfo", g);
+    $("gName").textContent = g.name;
+    $("gInfo").textContent = `${g.w}×${g.h}칸 · 타일 (${g.tX}, ${g.tY}) 안의 (${g.lX}, ${g.lY})`;
     ["bAdd", "bRemove", "bClearEdits", "bSaveDiff"].forEach((id) => ($(id).disabled = false));
     $("bigWarn").hidden = !(g.w >= 1000 || g.h >= 1000);
   }
-  // 노란 안내는 언어를 바꿔도 다시 쓸 수 있게 어떤 안내였는지 기억해 둔다
-  let lastNote = null;
-  function guideNote(n) { lastNote = n || null; $("gNote").textContent = n ? t("note_" + n.status, n) : ""; $("gNote").hidden = !n; }
+  function guideNote(t) { $("gNote").textContent = t || ""; $("gNote").hidden = !t; }
   async function loadGuide(force) {
-    if (!map) return msg(t("noMap"), true);
+    if (!map) return msg("아직 지도를 찾지 못했어요.", true);
     const seq = ++loadSeq;
-    msg(t("reading"));
+    msg("도안을 읽는 중…");
     let r;
     try { r = await readActiveGuide(); }
-    catch (err) { if (seq === loadSeq) msg(t("readFail", { e: (err && err.message) || err }), true); return; }
+    catch (err) { if (seq === loadSeq) msg("도안을 읽지 못했어요. (" + (err && err.message || err) + ")", true); return; }
     if (seq !== loadSeq || st.src !== "guide") return;
     if (r.status !== "ok") {
       clearRegion(true);
-      guideNote({ status: r.status, name: r.name, w: r.w, h: r.h, max: GUIDE_MAX });
+      const q = r.name ? `띄운 도안("${r.name}")` : "띄운 도안";
+      guideNote({
+        none: "사이트에 띄운 도안이 없어요. 사이트에서 도안을 먼저 띄운 뒤 다시 눌러 주세요.",
+        nopos: `${q}에 위치가 없어요. 사이트에서 도안 위치를 먼저 지정한 뒤 다시 눌러 주세요.`,
+        big: `${q}이 너무 커요 (${r.w}×${r.h}칸). 도안 비교는 한 변 ${GUIDE_MAX}칸까지 돼요.`,
+        old: `${q}이 예전 형식(색 번호)으로 남아 있어 읽지 못했어요. 사이트에서 도안을 다시 띄운 뒤 눌러 주세요.`,
+        bad: `${q}의 칸 정보를 읽지 못했어요. 사이트에서 도안을 다시 띄운 뒤 눌러 주세요.`,
+      }[r.status]);
       msg("");
       return;
     }
     const g = r.guide;
-    msg(t("loading"));
+    msg("타일을 불러오는 중…");
     let orig;
     try { orig = await fetchArea(g.x0, g.y0, g.w, g.h, force); }
     catch (err) {
-      if (seq === loadSeq) msg(t("loadFail", { e: err.message }), true);
+      if (seq === loadSeq) msg("타일을 불러오지 못했어요. 잠시 뒤 '다시 불러오기'를 눌러 주세요. (" + err.message + ")", true);
       return;
     }
     if (seq !== loadSeq || st.src !== "guide") return;
@@ -722,7 +631,7 @@
     overlay.width = g.w; overlay.height = g.h;
     showGuideCard();
     guideCompute();
-    msg(t("compared") + (force ? t("fresh") : ""));
+    msg("비교했어요." + (force ? " (새로 받은 타일)" : ""));
   }
   $("bGuide").addEventListener("click", () => loadGuide(false));
   $("bGuideReload").addEventListener("click", () => loadGuide(true));
@@ -755,21 +664,15 @@
       if (orig[k] !== out[k] || orig[k + 1] !== out[k + 1] || orig[k + 2] !== out[k + 2] || orig[k + 3] !== out[k + 3]) fix++; else m[i] = 0;
     }
     region.mask = m; region.restored = out; region.changed = fix;
-    region.gStat = { fix, colored, diff };
-    renderGuideResult();
+    const f = (v) => v.toLocaleString("ko-KR");
+    $("gEmpty").hidden = true; $("gRes").hidden = false;
+    $("gCount").textContent = f(fix) + "칸";
+    const pct = colored ? (fix / colored * 100) : 0;
+    $("gSub").textContent = (fix ? `도안에서 색이 있는 ${f(colored)}칸 중 ${pct < 0.01 && fix ? "0.01% 미만" : pct.toFixed(2) + "%"}예요.` : "도안과 똑같아요.") +
+      " 투명한 칸은 비교하지 않아요." + (fix !== diff ? `\n붓으로 다듬기 전에는 ${f(diff)}칸이었어요.` : "");
     $("stat").textContent = "";
     drawOverlay(false);
     refreshHover();
-  }
-
-  function renderGuideResult() {
-    if (!region || !region.gStat) return;
-    const { fix, colored, diff } = region.gStat;
-    $("gEmpty").hidden = true; $("gRes").hidden = false;
-    $("gCount").textContent = t("count", { n: fix });
-    const pct = colored ? (fix / colored * 100) : 0;
-    $("gSub").textContent = (fix ? t("gPct", { colored, pct: pct < 0.01 ? t("gLess") : pct.toFixed(2) + "%" }) : t("gSame")) +
-      t("gTransp") + (fix !== diff ? t("gBefore", { n: diff }) : "");
   }
 
   /* ---------- 직접 고르기 / 띄운 도안과 비교 ---------- */
@@ -781,7 +684,7 @@
     ["bReload", "bPick", "bAdd", "bRemove", "bClearEdits", "bSaveFull", "bSaveDiff"].forEach((id) => ($(id).disabled = true));
     $("bigWarn").hidden = true;
     $("stat").textContent = ""; $("hover").textContent = "";
-    $("regInfo").textContent = t("regDefault", { max: MAX_SIDE });
+    $("regInfo").textContent = `지도에서 그리핑된 곳을 끌어서 네모로 고르세요. 한 변 최대 ${MAX_SIDE}칸.`;
     if (!keepGuideUi) guideNote("");
     guide = null;
     $("gLoadRow").hidden = $("gDesc").hidden = false;
@@ -798,7 +701,8 @@
     st.src = v;
     $("p").classList.toggle("gmode", v === "guide");
     root.querySelectorAll("#srcs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
-    srcLabels();
+    $("vChanged").textContent = v === "guide" ? "다른 칸" : "고칠 칸";
+    $("bSaveDiff").textContent = v === "guide" ? "다른 칸만 저장" : "고칠 칸만 저장";
     clearRegion(false);
     if (v === "guide" && (st.view === "restored" || st.view === "mask")) setView("changed");
     if (v === "manual" && st.view === "guide") setView("changed");
@@ -811,10 +715,6 @@
       recompute();
     }
   }
-  function srcLabels() {
-    $("vChanged").textContent = t(st.src === "guide" ? "vDiff" : "vFix");
-    $("bSaveDiff").textContent = t(st.src === "guide" ? "bSaveDiff" : "bSaveFix");
-  }
   root.querySelectorAll("#srcs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.v !== st.src) setSrc(b.dataset.v); }));
 
   /* ---------- 선 색 ---------- */
@@ -826,9 +726,9 @@
   }
   function pickAt(cxp, cyp) {
     const p = screenToPx(cxp, cyp), i = pxIndex(Math.floor(p.x), Math.floor(p.y));
-    if (i < 0) return msg(t("clickInside"), true);
+    if (i < 0) return msg("고른 구역 안을 클릭해 주세요.", true);
     const o = region.orig, k = i * 4;
-    if (o[k + 3] === 0) return msg(t("clickEmpty"), true);
+    if (o[k + 3] === 0) return msg("빈 칸이에요. 선 위를 클릭해 주세요.", true);
     const c = [o[k], o[k + 1], o[k + 2]];
     if (!lineColors.some((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2])) lineColors.push(c);
     renderChips(); recompute();
@@ -838,12 +738,12 @@
     lineColors.forEach((c, idx) => {
       const s = document.createElement("span"); s.className = "chip";
       const i = document.createElement("i"); i.style.background = hex(...c);
-      const hx = document.createElement("span"); hx.textContent = hex(...c);
-      const b = document.createElement("button"); b.textContent = "×"; b.title = t("chipRemove");
+      const t = document.createElement("span"); t.textContent = hex(...c);
+      const b = document.createElement("button"); b.textContent = "×"; b.title = "빼기";
       b.addEventListener("click", () => { lineColors.splice(idx, 1); renderChips(); recompute(); });
-      s.append(i, hx, b); box.appendChild(s);
+      s.append(i, t, b); box.appendChild(s);
     });
-    if (!lineColors.length) { const n = document.createElement("span"); n.className = "sm"; n.textContent = t("noColors"); box.appendChild(n); }
+    if (!lineColors.length) { const n = document.createElement("span"); n.className = "sm"; n.textContent = "아직 고른 색이 없어요."; box.appendChild(n); }
   }
   $("bPick").addEventListener("click", () => setMode("pick"));
 
@@ -1085,9 +985,9 @@
   }
 
   const FILL = {
-    patch: { fn: inpaintPatch },
-    blend: { fn: inpaintBlend },
-    majority: { fn: inpaint },
+    patch: { name: "베끼기", desc: "주변에서 무늬가 가장 비슷한 칸을 찾아 그 색을 그대로 가져와요. 대부분의 그림에서 가장 자연스럽지만, 비슷한 무늬가 근처에 없으면 엉뚱한 조각이 들어갈 수 있어요.", fn: inpaintPatch },
+    blend: { name: "섞기", desc: "둘레 색을 섞어 중간색으로 채워요. 매끈한 그림의 가는 선에 좋지만, 굵은 선과 얼룩은 뿌옇게 번지고 디더링과 선화는 흐려져요.", fn: inpaintBlend },
+    majority: { name: "다수결", desc: "둘레에서 가장 많은 색으로 채워요. 셀 채색이나 작은 도트 그림에 깔끔하지만, 디더링 무늬는 뭉개지고 굵은 선 안쪽은 색이 끌려 들어가요.", fn: inpaint },
   };
 
   let restoreTimer = 0;
@@ -1112,15 +1012,10 @@
     }
     region.changed = changed;
     let lines = 0; for (let i = 0; i < region.mask.length; i++) lines += region.mask[i];
-    region.mStat = { lines, changed, unfilled };
-    renderManualStat();
+    const mname = (FILL[st.fill] || FILL.patch).name;
+    $("stat").textContent = `선으로 잡힌 칸: ${lines.toLocaleString("ko-KR")}\n고칠 칸: ${changed.toLocaleString("ko-KR")}\n메우기: ${mname}` + (unfilled ? `\n채우지 못한 칸: ${unfilled} (둘레가 전부 선이에요)` : "");
     drawOverlay(false);
     refreshHover();
-  }
-
-  function renderManualStat() {
-    if (!region || !region.mStat) return;
-    $("stat").textContent = t("stat", { ...region.mStat, fill: t("fill_" + (FILL[st.fill] ? st.fill : "patch")) });
   }
 
   /* ---------- 그리기 ---------- */
@@ -1163,22 +1058,22 @@
   function refreshHover() { if (lastHover) hoverPx(lastHover[0], lastHover[1]); }
   function hoverPx(gx, gy) {
     lastHover = [gx, gy];
-    const base = t("hoverBase", { gx, gy, tx: Math.floor(gx / TILE), ty: Math.floor(gy / TILE), lx: ((gx % TILE) + TILE) % TILE, ly: ((gy % TILE) + TILE) % TILE });
+    const base = `전체 (${gx}, ${gy}) · 타일 (${Math.floor(gx / TILE)}, ${Math.floor(gy / TILE)}) 안의 (${((gx % TILE) + TILE) % TILE}, ${((gy % TILE) + TILE) % TILE})`;
     const i = pxIndex(gx, gy);
     if (i < 0 || !region.restored) { $("hover").textContent = base; return; }
     const k = i * 4, o = region.orig, r = region.restored;
-    const oc = o[k + 3] ? hex(o[k], o[k + 1], o[k + 2]) : t("empty"), now = "\n" + t("hNow", { o: oc });
     if (st.src === "guide") {
-      const g = region.gd;
-      if (!g[k + 3]) { $("hover").textContent = base + now + t("hTransp"); return; }
+      const oc = o[k + 3] ? hex(o[k], o[k + 1], o[k + 2]) : "빈 칸", g = region.gd;
+      if (!g[k + 3]) { $("hover").textContent = base + `\n지금 ${oc} (도안에서 투명한 칸)`; return; }
       const gc = hex(g[k], g[k + 1], g[k + 2]);
-      if (region.mask[i]) $("hover").textContent = base + now + t("hGuide", { c: gc });
-      else if (removeSet.has(gx + "," + gy) && (o[k] !== g[k] || o[k + 1] !== g[k + 1] || o[k + 2] !== g[k + 2] || !o[k + 3])) $("hover").textContent = base + now + t("hRemoved", { c: gc });
-      else $("hover").textContent = base + now + t("hSame");
+      if (region.mask[i]) $("hover").textContent = base + `\n지금 ${oc} → 도안 색 ${gc}`;
+      else if (removeSet.has(gx + "," + gy) && (o[k] !== g[k] || o[k + 1] !== g[k + 1] || o[k + 2] !== g[k + 2] || !o[k + 3])) $("hover").textContent = base + `\n지금 ${oc} · 도안 ${gc} (붓으로 뺀 칸)`;
+      else $("hover").textContent = base + `\n지금 ${oc} (도안과 같아요)`;
       return;
     }
-    const rc = r[k + 3] ? hex(r[k], r[k + 1], r[k + 2]) : t("empty");
-    $("hover").textContent = base + now + (region.mask[i] ? t("hPaint", { c: rc }) : t("hKeep"));
+    const oc = o[k + 3] ? hex(o[k], o[k + 1], o[k + 2]) : "빈 칸";
+    const rc = r[k + 3] ? hex(r[k], r[k + 1], r[k + 2]) : "빈 칸";
+    $("hover").textContent = base + (region.mask[i] ? `\n지금 ${oc} → 칠할 색 ${rc}` : `\n지금 ${oc} (그대로)`);
   }
 
   /* ---------- 저장 ---------- */
@@ -1191,7 +1086,7 @@
       a.href = URL.createObjectURL(b); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      msg(t("saved", { name }));
+      msg("저장했어요: " + name);
     }, "image/png");
   }
   // 파일 이름: RGNY_저장한 날짜-시각(이 컴퓨터 시간)_restored|_fix.확장자
@@ -1205,7 +1100,7 @@
      투명 칸은 (0,0,0), 진짜 검은색은 (1,1,1)로 적는다. 위치는 왼쪽 위 칸의 타일 번호와 타일 안 좌표. */
   function saveYou(kind, name, label) {
     if (!region || !region.restored) return;
-    msg(t("making"));
+    msg("도안 파일을 만드는 중…");
     setTimeout(() => {
       const src = layerImage(kind).data, n = region.w * region.h;
       const rgb = new Uint8Array(n * 3);
@@ -1235,7 +1130,7 @@
       a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      msg(t("saved", { name }));
+      msg("저장했어요: " + name);
     }, 30);
   }
   function save(kind) {
@@ -1253,13 +1148,13 @@
   $("tol").value = st.tol; $("tolv").textContent = st.tol;
   $("tol").addEventListener("input", (e) => { st.tol = +e.target.value; $("tolv").textContent = st.tol; clearTimeout(restoreTimer); restoreTimer = setTimeout(recompute, 120); });
   $("fill").value = st.fill;
-  const showFillDesc = () => { $("fillDesc").textContent = t("fillDesc_" + (FILL[st.fill] ? st.fill : "patch")); };
+  const showFillDesc = () => { $("fillDesc").textContent = (FILL[st.fill] || FILL.patch).desc; };
   showFillDesc();
-  $("fill").addEventListener("change", (e) => { st.fill = e.target.value; showFillDesc(); msg(t("filling")); setTimeout(restore, 20); });
+  $("fill").addEventListener("change", (e) => { st.fill = e.target.value; showFillDesc(); msg("메우는 중…"); setTimeout(restore, 20); });
   $("thin").checked = st.thin;
   $("thin").addEventListener("change", (e) => { st.thin = e.target.checked; recompute(); });
-  $("brush").value = st.brush;
-  $("brush").addEventListener("input", (e) => { st.brush = +e.target.value; $("brushv").textContent = t("brushVal", { n: st.brush }); });
+  $("brush").value = st.brush; $("brushv").textContent = st.brush + "칸";
+  $("brush").addEventListener("input", (e) => { st.brush = +e.target.value; $("brushv").textContent = st.brush + "칸"; });
   $("op").value = st.opacity;
   $("op").addEventListener("input", (e) => { st.opacity = +e.target.value; overlay.style.opacity = st.opacity; });
   function setView(v) {
@@ -1268,31 +1163,6 @@
     drawOverlay(false);
   }
   root.querySelectorAll("#views button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.v)));
-  /* ---------- 언어 ---------- */
-  let mapState = "mapFinding";
-  function applyLang() {
-    root.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
-    root.querySelectorAll("[data-tt]").forEach((e) => { e.title = t(e.dataset.tt); });
-    root.querySelectorAll("#langs button").forEach((b) => b.classList.toggle("on", b.dataset.v === lang));
-    handles.forEach((h) => (h.title = t("handle")));
-    $("optPatch").textContent = t("fill_patch") + t("fillDefault");
-    $("mapst").textContent = t(mapState);
-    $("brushv").textContent = t("brushVal", { n: st.brush });
-    srcLabels(); showFillDesc(); renderChips();
-    if (lastNote) guideNote(lastNote);
-    if (!region) $("regInfo").textContent = t("regDefault", { max: MAX_SIDE });
-    else if (st.src === "guide") { if (guide) { $("gName").textContent = guide.name || t("untitled"); $("gInfo").textContent = t("gInfo", guide); } renderGuideResult(); }
-    else { $("regInfo").textContent = `${t("size", { w: region.w, h: region.h })}\n${originText()}`; renderManualStat(); }
-    refreshHover();
-  }
-  function setLang(v) {
-    lang = v;
-    try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
-    $("msg").textContent = "";
-    applyLang();
-  }
-  root.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.v !== lang) setLang(b.dataset.v); }));
-  applyLang();
   setView(st.view);
   renderChips();
   setSrc(st.src);
@@ -1305,13 +1175,13 @@
     if (m) {
       clearInterval(finder);
       attachToMap(m);
-      mapState = "mapOk"; $("mapst").textContent = t(mapState);
+      $("mapst").textContent = "지도 연결됨";
       $("mapst").parentElement.className = "st ok";
     } else if (tries > 120) {
       clearInterval(finder);
-      mapState = "mapBad"; $("mapst").textContent = t(mapState);
+      $("mapst").textContent = "지도를 못 찾았어요";
       $("mapst").parentElement.className = "st bad";
-      msg(t("mapBadMsg"), true);
+      msg("캔버스 화면에 들어간 뒤 페이지를 새로고침해 보세요.", true);
     }
   }, 1000);
 })();

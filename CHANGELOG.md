@@ -3,23 +3,6 @@
 Download only from the [Releases](../../releases) page.
 Releases 페이지에서만 받으세요.
 
-Version numbers: the middle number goes up for new features (1.7 → 1.8), and the last number goes up for fixes only (1.8.0 → 1.8.1).
-버전 번호: 새 기능이 들어가면 가운데 숫자를 올리고(1.7 → 1.8), 고치기만 하면 끝 숫자를 올려요(1.8.0 → 1.8.1).
-
-## 1.8.0 (2026-12-03)
-
-### Added · 추가
-- English UI. At first the panel follows your browser language (Korean or English). Switch with KO / EN next to "Map connected", and the choice is remembered.
-  영어 화면. 처음엔 브라우저 언어를 따르고(한국어 또는 영어), "지도 연결됨" 옆 KO / EN으로 바꾸면 기억해요.
-- The extension name, description and toolbar tooltip follow the browser language.
-  확장 이름·설명·툴바 아이콘 설명이 브라우저 언어를 따라요.
-
-### Changed · 바뀜
-- Korean position text now says "타일 (…) 픽셀 (…)" like the site, instead of "타일 (…) 안의 (…)".
-  한국어 위치 표기를 사이트처럼 "타일 (…) 픽셀 (…)"로 바꿨어요.
-- The panel title is "리저너리 · Regionary" in Korean and "Regionary · 리저너리" in English.
-  패널 제목은 한국어일 때 "리저너리 · Regionary", 영어일 때 "Regionary · 리저너리"예요.
-
 ## 1.7.0 (2026-12-02)
 
 First release on GitHub. GitHub에 처음 올리는 버전이에요.

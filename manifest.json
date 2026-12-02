@@ -1,9 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "__MSG_extName__",
-  "version": "1.8.0",
-  "description": "__MSG_extDesc__",
-  "default_locale": "en",
+  "name": "리저너리 · Regionary",
+  "version": "1.7.0",
+  "description": "YouPlace 복원 도우미. 그리핑 선을 찾아 주변 픽셀로 메운 결과를 지도 위에 겹쳐 보여줍니다. 캔버스에 직접 칠하지는 않습니다.",
   "content_scripts": [
     {
       "matches": [
@@ -32,7 +31,7 @@
     "128": "img/icon128.png"
   },
   "action": {
-    "default_title": "__MSG_actionTitle__",
+    "default_title": "리저너리 켜기·끄기",
     "default_icon": {
       "16": "img/icon16.png",
       "32": "img/icon32.png",
