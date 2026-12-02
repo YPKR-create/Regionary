@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "Regionary · 리저너리" },
+  "extDesc": { "message": "Helps you fix griefed art on YouPlace. Shows what to paint as an overlay on the map. It never paints the canvas." },
+  "actionTitle": { "message": "Show or hide Regionary" }
+}

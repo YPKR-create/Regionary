@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "리저너리 · Regionary" },
+  "extDesc": { "message": "YouPlace 복원 도우미. 칠할 곳을 지도 위에 겹쳐 보여줍니다. 그리핑 선을 주변 픽셀로 메우거나, 띄운 도안과 캔버스를 비교합니다. 캔버스에 직접 칠하지는 않습니다." },
+  "actionTitle": { "message": "리저너리 켜기·끄기" }
+}
