@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "리저너리 · Regionary",
+  "version": "1.7.0",
+  "description": "YouPlace 복원 도우미. 그리핑 선을 찾아 주변 픽셀로 메운 결과를 지도 위에 겹쳐 보여줍니다. 캔버스에 직접 칠하지는 않습니다.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://youplace.live/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://youplace.live/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "img/icon16.png",
+    "32": "img/icon32.png",
+    "48": "img/icon48.png",
+    "128": "img/icon128.png"
+  },
+  "action": {
+    "default_title": "리저너리 켜기·끄기",
+    "default_icon": {
+      "16": "img/icon16.png",
+      "32": "img/icon32.png",
+      "48": "img/icon48.png",
+      "128": "img/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "bg.js"
+  }
+}
